@@ -3,6 +3,12 @@ set -e
 
 echo "Starting Horilla HR..."
 
+# Hosts that hand over only a DATABASE_URL (Render, Railway, Heroku-style)
+# give no DB_HOST/DB_PORT, so take them from the URL before the wait below.
+if [ -z "${DB_HOST:-}" ] && [ -n "${DATABASE_URL:-}" ]; then
+  DB_HOST="$(python -c 'import os,urllib.parse as u;print(u.urlparse(os.environ["DATABASE_URL"]).hostname or "")')"
+  DB_PORT="$(python -c 'import os,urllib.parse as u;print(u.urlparse(os.environ["DATABASE_URL"]).port or 5432)')"
+fi
 DB_HOST="${DB_HOST:-db}"
 DB_PORT="${DB_PORT:-5432}"
 

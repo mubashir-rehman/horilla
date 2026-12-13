@@ -1,0 +1,50 @@
+# Render Blueprint for a free Horilla HR demo.
+# In Render: New > Blueprint, pick this repository and the render-demo branch.
+#
+# Free plan limits to know about:
+# - The web service sleeps after 15 minutes without traffic; the next visit
+#   wakes it, which takes a minute or more (migrate + collectstatic run on boot).
+# - The free Postgres database is deleted 30 days after it is created
+#   (14-day grace period to upgrade). Treat all demo data as temporary.
+# - No persistent disk: uploaded files are lost when the service restarts.
+# - 512 MB memory, so gunicorn runs one worker with threads.
+
+services:
+  - type: web
+    name: horilla-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    # No healthCheckPath: Render's probe may not send an onrender.com Host
+    # header, which ALLOWED_HOSTS would refuse. An open port is enough here.
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: horilla-demo-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      # Needed on the first-run screen to create the admin user. Read it under
+      # the service's Environment tab in Render.
+      - key: DB_INIT_PASSWORD
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      # Any *.onrender.com name, so the service name can be changed freely.
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: TIME_ZONE
+        value: "Asia/Karachi"
+      - key: GUNICORN_WORKERS
+        value: "1"
+      # Demo instance: send no usage reports.
+      - key: HORILLA_TELEMETRY
+        value: "0"
+
+databases:
+  - name: horilla-demo-db
+    plan: free
+    databaseName: horilla_db
+    user: horilla_user
